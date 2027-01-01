@@ -103,6 +103,24 @@ jobs:
           readme: package-consumer-check/fixtures/good/README.md
           min-snippets: '1'
 
+  image-notices:
+    name: image-notices behaves
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      # Against a made-up program and base image: what is written, and what is refused (a license whose
+      # text is not here, a package that names none, a base image read as carrying nothing under the GPL).
+      - name: Run the fixture checks
+        run: bash image-notices/test.sh
+
   shellcheck:
     name: shellcheck
     runs-on: ubuntu-latest

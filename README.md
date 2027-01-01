@@ -1,6 +1,6 @@
 # dotnet-ci-actions
 
-Reusable GitHub composite Actions for .NET CI pipelines.
+Reusable GitHub composite Actions for .NET CI pipelines, and a program that writes the notices of a .NET container image.
 
 ## Actions
 
@@ -222,3 +222,41 @@ green CI uses it to stop when the version is already out.
 | Output | Description |
 |---|---|
 | `any` | `'true'` when at least one package is not on nuget.org at that version, else `'false'`. |
+
+## For image builds
+
+### `image-notices`
+
+Not an action but a program for a stage of a Dockerfile. An image passes on more than the program in it: the
+NuGet packages the program is published with, and the packages of the base image, some of them under the GPL or
+LGPL. `image-notices` reads both from what was built, not from a list kept by hand, and writes:
+
+| File | What it says |
+|---|---|
+| `THIRD-PARTY.md` | every NuGet package of the program: version, license, copyright |
+| `texts/` | the license and notice files those packages carry |
+| `BASE-IMAGE.md` | every Ubuntu package of the base image: version, the exact source package, whether its notice names the GPL or LGPL |
+| `named/` | the texts of the licenses the two lists name |
+
+```dockerfile
+# syntax=docker/dockerfile:1
+ARG DOTNET_RUNTIME=mcr.microsoft.com/dotnet/aspnet:11.0
+FROM ${DOTNET_RUNTIME} AS base
+
+FROM build AS notices          # the stage that restored the packages and published to /out
+ARG DOTNET_RUNTIME
+ADD https://github.com/iyulab/dotnet-ci-actions.git#<commit-sha>:image-notices /notices
+COPY --from=base /var/lib/dpkg/status /base/status
+COPY --from=base /usr/share/doc /base/doc
+RUN dotnet run /notices/notices.cs Acme /out/Acme.Server.deps.json /licenses "$DOTNET_RUNTIME" /base
+COPY LICENSE /licenses/
+
+FROM base
+COPY --from=notices /licenses /licenses
+```
+
+The build stops at a package that names no license, at one under a license whose text is not in
+`image-notices/licenses` (add it once the license fits), and at a base image in which no package names the GPL,
+which means its notices were not read.
+
+**Requires**: BuildKit, the .NET 10 SDK or later in the build stage, and an Ubuntu-based .NET image, unmodified.
