@@ -248,12 +248,14 @@ ARG DOTNET_RUNTIME
 ADD https://github.com/iyulab/dotnet-ci-actions.git#<commit-sha>:image-notices /notices
 COPY --from=base /var/lib/dpkg/status /base/status
 COPY --from=base /usr/share/doc /base/doc
-RUN dotnet run /notices/notices.cs Acme /out/Acme.Server.deps.json /licenses "$DOTNET_RUNTIME" /base
+RUN dotnet run --file /notices/notices.cs Acme /out/Acme.Server.deps.json /licenses "$DOTNET_RUNTIME" /base
 COPY LICENSE /licenses/
 
 FROM base
 COPY --from=notices /licenses /licenses
 ```
+
+`--file` matters where the stage's working directory holds a project: without it, `dotnet run` runs that project.
 
 The build stops at a package that names no license, at one under a license whose text is not in
 `image-notices/licenses` (add it once the license fits), and at a base image in which no package names the GPL,

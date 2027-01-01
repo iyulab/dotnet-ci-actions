@@ -1,6 +1,6 @@
 // Writes down what a container image carries besides its own program: every package in the program with its license and
 // the texts that go with it, and what the base image is made of. Meant to run in a stage of the image's own build; see the README.
-// dotnet run notices.cs <name of the program> <published>.deps.json <output folder> <name of the base image> <folder of its dpkg status and doc>
+// dotnet run --file notices.cs <name of the program> <published>.deps.json <output folder> <name of the base image> <folder of its dpkg status and doc>
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
